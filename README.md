@@ -2,6 +2,8 @@
 
 A LeetCode-style platform for DBAs and data engineers to practice SQL performance tuning, query optimization, and database design using **Oracle Database**.
 
+![Problems screen](assets/problems-screen.png)
+
 ## Features
 
 - 🎯 **Performance Challenges**: Solve real-world SQL optimization problems
