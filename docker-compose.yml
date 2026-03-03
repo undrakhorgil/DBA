@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  oracle:
+    # Using local Oracle Enterprise Edition image (already downloaded)
+    # If your image has a different name/tag, update this line
+    # Check available images with: docker images
+    image: container-registry.oracle.com/database/enterprise:latest
+    container_name: sqlpractice-oracle
+    environment:
+      ORACLE_SID: ORCLCDB
+      ORACLE_PDB: ORCLPDB1
+      ORACLE_PWD: oracle
+      # Optional: Configure memory (adjust based on your system)
+      # ORACLE_MEMORY_TARGET: 2G
+      # ORACLE_MEMORY_PERCENTAGE: 40
+    ports:
+      - "1521:1521"
+      - "5500:5500"  # Oracle Enterprise Manager Express
+    volumes:
+      - oracle_data:/opt/oracle/oradata
+    healthcheck:
+      test: ["CMD-SHELL", "sqlplus -s system/oracle@localhost:1521/ORCLPDB1 <<< 'SELECT 1 FROM DUAL;' || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 15
+      start_period: 120s  # Enterprise Edition takes longer to start
+    shm_size: '2gb'  # Shared memory for Oracle
+    ulimits:
+      nofile:
+        soft: 1024
+        hard: 65536
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: sqlpractice-app
+    ports:
+      - "3000:3000"
+    environment:
+      ORACLE_USER: system
+      ORACLE_PASSWORD: oracle
+      ORACLE_CONNECTION_STRING: oracle:1521/ORCLPDB1
+      JWT_SECRET: your-secret-key-change-in-production
+      NODE_ENV: development
+    depends_on:
+      oracle:
+        condition: service_healthy
+    volumes:
+      - .:/app
+      - /app/node_modules
+      - /app/.next
+      - ./instantclient:/opt/oracle/instantclient
+    command: npm run dev
+
+volumes:
+  oracle_data:
